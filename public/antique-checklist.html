@@ -100,7 +100,6 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;mi
     </div>
     <label for="hero" class="ml" style="margin:0">Hero</label>
     <select id="hero"><option value="">Any hero</option></select>
-    <button class="tog" id="play" aria-pressed="false">Currently playing</button>
     <button class="tog cardsonly" id="hicons" aria-pressed="false">Hero icons</button>
     <a class="ghost dl" id="dl" href="/antique-checklist" download="antique-checklist.html">Download this page</a>
     <button class="ghost" id="reset">Clear all ticks</button>
@@ -240,7 +239,6 @@ footer a{color:var(--cy)}
   // list view by default; a saved choice of cards wins
   let view = "list"; const openRows = new Set();
   try { if (localStorage.getItem(KEY + "-view") === "cards") view = "cards"; } catch (e) {}
-  let play = false; try { play = localStorage.getItem(KEY + "-play") === "1"; } catch (e) {}
   let filter = "all", hero = "", undo = null, override = {}, layers = 2, showHeroes = false;
   try { showHeroes = localStorage.getItem(KEY + "-heroicons") === "1"; } catch (e) {}
   // restore the saved layer setting
@@ -329,9 +327,8 @@ footer a{color:var(--cy)}
     if (t.recipe) html += `<div class="li"><span class="op">+</span><span class="scroll-r">Recipe${t.recipe > 1 ? ` ×${t.recipe}` : ""}</span></div>`;
     return html;
   };
-  const depthOf = n => (n in override ? override[n] : play && hero ? 99 : layers);
+  const depthOf = n => (n in override ? override[n] : hero ? 99 : layers);
   const playBanner = () => {
-    if (!hero) return `<div class="pb"><div class="pt"><b>Who are you playing?</b><span>Pick your hero above to see every antique they can build, with full recipes.</span></div></div>`;
     const mine = ITEMS.filter(it => canBuild(it, hero)), need = mine.filter(it => !have.has(it[0]));
     const ach = need.filter(counts).length, won = wins.has(hero);
     return `<div class="pb">${HEROES[hero] ? `<img src="${HEROES[hero]}" alt="">` : ""}<div class="pt"><b>Playing ${esc(hero)}</b>
@@ -354,7 +351,7 @@ footer a{color:var(--cy)}
   };
   const card = it => {
     const on = have.has(it[0]), d = depthOf(it[0]);
-    return `<article class="card${on ? " on" : ""}${on && play && hero ? " got" : ""}" data-n="${esc(it[0])}">
+    return `<article class="card${on ? " on" : ""}${on && hero ? " got" : ""}" data-n="${esc(it[0])}">
       <img class="hd" src="${ICONS[it[0]]}" alt="">
       <div class="hd"><p class="nm">${esc(it[0])}</p><div class="tag">${esc(tagOf(it))}</div></div>
       <button class="chk" aria-pressed="${on}" aria-label="Collected ${esc(it[0])}">${tick}</button>
@@ -372,8 +369,8 @@ footer a{color:var(--cy)}
   ];
 
   function render() {
-    // currently playing: one hero, cards with every layer open, still-needed first
-    const playing = play && hero;
+    // picking a hero means you're playing them: cards with every layer open, still-needed first
+    const playing = !!hero;
     const v = playing ? "cards" : view;
     document.body.classList.toggle("lv", v === "list");
     document.body.classList.toggle("play", !!playing);
@@ -386,7 +383,7 @@ footer a{color:var(--cy)}
       const items = v === "list" ? `<ul class="rows">${vis.map(row).join("")}</ul>` : `<div class="grid">${vis.map(card).join("")}</div>`;
       return `<section class="grp"><h2>${title} <span>${got} of ${list.length} · ${sub}</span></h2>${items}</section>`;
     }).join("");
-    if (play) html = playBanner() + html;
+    if (playing) html = playBanner() + html;
     document.getElementById("list").innerHTML = html || `<p class="empty">Nothing matches. Try another filter or hero.</p>`;
     const a = ITEMS.filter(it => counts(it) && have.has(it[0])).length, t = have.size;
     if (!quiet && lastT !== null && lastT < ITEMS.length && t >= ITEMS.length) celebrate("antique", "Collection complete", "Every Antique", `All ${ITEMS.length} antiques, extras and parts are in your collection.`);
@@ -447,18 +444,10 @@ footer a{color:var(--cy)}
     try { localStorage.setItem(KEY + "-heroicons", showHeroes ? "1" : "0"); } catch (e) {}
     render();
   });
-  // the hero is remembered only for currently playing
-  const saveHero = () => { try { localStorage.setItem(KEY + "-hero", play ? hero : ""); } catch (e) {} };
-  try { const h = localStorage.getItem(KEY + "-hero"); if (play && h && heroes.includes(h)) { hero = h; sel.value = h; } } catch (e) {}
+  // the hero you're playing is remembered between visits
+  const saveHero = () => { try { localStorage.setItem(KEY + "-hero", hero); } catch (e) {} };
+  try { const h = localStorage.getItem(KEY + "-hero"); if (h && heroes.includes(h)) { hero = h; sel.value = h; } } catch (e) {}
   sel.addEventListener("change", () => { hero = sel.value; override = {}; saveHero(); render(); });
-  const pb = document.getElementById("play");
-  pb.setAttribute("aria-pressed", play);
-  pb.addEventListener("click", () => {
-    play = !play; pb.setAttribute("aria-pressed", play); override = {};
-    try { localStorage.setItem(KEY + "-play", play ? "1" : "0"); } catch (e) {}
-    saveHero(); render();
-    if (play && !hero) sel.focus();
-  });
 
   // clear with a short undo window instead of a confirm dialog
   const rb = document.getElementById("reset");
@@ -485,7 +474,7 @@ footer a{color:var(--cy)}
   hw.addEventListener("click", e => {
     const b = e.target.closest(".hw"); if (!b) return;
     const h = heroes[[...hw.children].indexOf(b)];
-    toggleWin(h); if (play) render();
+    toggleWin(h); if (hero) render();
     hw.children[heroes.indexOf(h)].focus();
   });
   renderWins();
