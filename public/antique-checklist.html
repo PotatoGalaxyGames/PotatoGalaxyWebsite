@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Antique Collection Checklist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* VOICE everyday hobby tracker, quiet and game-native
    IDEA the in-game item tooltip panel: dark slate cards, icon left, recipe line with plus signs
@@ -86,11 +86,11 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;mi
       <button id="f-need" data-f="need" aria-pressed="false">Still needed</button>
       <button id="f-have" data-f="have" aria-pressed="false">Collected</button>
     </div>
-    <div class="seg" role="group" aria-label="View">
+    <div class="seg noplay" role="group" aria-label="View">
       <button id="v-list" data-v="list" aria-pressed="true">List</button>
       <button id="v-cards" data-v="cards" aria-pressed="false">Cards</button>
     </div>
-    <div class="seg cardsonly" role="group" aria-label="Recipe layers">
+    <div class="seg cardsonly noplay" role="group" aria-label="Recipe layers">
       <span class="segl">Layers</span>
       <button id="l-0" data-l="0" aria-pressed="false">0</button>
       <button id="l-1" data-l="1" aria-pressed="false">1</button>
@@ -100,6 +100,7 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:8px;mi
     </div>
     <label for="hero" class="ml" style="margin:0">Hero</label>
     <select id="hero"><option value="">Any hero</option></select>
+    <button class="tog" id="play" aria-pressed="false">Currently playing</button>
     <button class="tog cardsonly" id="hicons" aria-pressed="false">Hero icons</button>
     <a class="ghost dl" id="dl" href="/antique-checklist" download="antique-checklist.html">Download this page</a>
     <button class="ghost" id="reset">Clear all ticks</button>
@@ -152,6 +153,17 @@ h2 span{font-size:15px;color:var(--mut);font-weight:500;font-family:Barlow,sans-
 .kids .op{line-height:25px}
 .op.or{color:var(--mut);font-weight:500;width:auto;font-size:13px}
 body.lv .cardsonly{display:none}
+body.play .noplay{display:none}
+body.play .hr{display:none}
+.pb{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;margin:4px 0 22px;padding:14px 16px;background:linear-gradient(90deg,color-mix(in srgb,var(--cy) 14%,var(--panel)),var(--panel));border:1px solid color-mix(in srgb,var(--cy) 40%,var(--line));border-radius:10px}
+.pb img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#101010}
+.pb .pt{flex:1 1 260px}
+.pb .pt b{display:block;font:700 24px/1.1 "Barlow Semi Condensed",Barlow,sans-serif}
+.pb .pt span{color:var(--mut);font-size:15px}
+.pb .pt span em{font-style:normal;color:var(--ink)}
+.pwin{background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;color:var(--mut)}
+.pwin[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
+.card.got{opacity:.55}
 .rows{list-style:none;margin:0;padding:0;columns:300px;column-gap:16px}
 .rows .row{break-inside:avoid;margin-bottom:4px}
 .row{display:grid;grid-template-columns:28px 40px minmax(0,1fr) 36px;gap:10px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
@@ -176,6 +188,29 @@ body.lv h2{font-size:19px;margin-bottom:6px}
 .scroll-r{font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:4px;padding:4px 8px;white-space:nowrap;margin-top:4px}
 </style>
 <main class="wrap" id="list"></main>
+
+<style>
+/* celebration: light rays, a spark burst and a banner in gold (antiques) or Radiant green (heroes) */
+.cele{--c1:#f6d27a;--c2:#b8862f;--glow:rgba(246,196,90,.55);position:fixed;inset:0;z-index:50;display:grid;place-items:center;cursor:pointer;background:radial-gradient(circle at 50% 50%,rgba(10,8,4,.45),rgba(4,6,8,.88) 70%);animation:cIn .4s ease-out both}
+.cele.hero{--c1:#a6f08a;--c2:#3f9b3a;--glow:rgba(120,230,110,.5)}
+.cele.out{animation:cOut .6s ease-in forwards}
+.cele canvas{position:absolute;inset:0;width:100%;height:100%}
+.rays{position:absolute;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(from 0deg,var(--glow) 0deg 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 18%,transparent 45%);animation:spin 24s linear infinite;opacity:.75}
+.bn{position:relative;text-align:center;padding:26px clamp(24px,6vw,64px) 24px;max-width:min(92vw,640px);background:linear-gradient(#1d1810,#0e0c08);border:2px solid var(--c2);border-radius:4px;box-shadow:0 0 0 1px #000,0 0 0 5px color-mix(in srgb,var(--c2) 35%,#000),0 0 60px var(--glow),inset 0 0 40px rgba(0,0,0,.7);animation:bnIn .9s cubic-bezier(.2,1.4,.4,1) .15s both}
+.hero .bn{background:linear-gradient(#111c12,#080d08)}
+.bn::before,.bn::after{content:"";position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;background:var(--c1);transform:rotate(45deg);box-shadow:0 0 12px var(--glow)}
+.bn::before{left:-10px}.bn::after{right:-10px}
+.bn small{display:block;font:600 13px/1 Barlow,sans-serif;letter-spacing:.35em;text-transform:uppercase;color:var(--c1);opacity:.85}
+.bn strong{display:block;font:900 clamp(30px,6vw,52px)/1.05 Cinzel,Georgia,serif;margin:12px 0 10px;background:linear-gradient(#fff8e0,var(--c1) 45%,var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 18px var(--glow));text-wrap:balance}
+.bn span{display:block;color:#d8cfb8;font-size:16px}
+.hero .bn span{color:#cfe0c8}
+.bn em{display:block;margin-top:14px;font:normal 12px Barlow,sans-serif;color:#8a8470}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes cIn{from{opacity:0}}
+@keyframes cOut{to{opacity:0}}
+@keyframes bnIn{from{opacity:0;transform:scale(.4) translateY(30px)}}
+@media (prefers-reduced-motion:reduce){.rays{display:none}}
+</style>
 
 <style>
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px;padding:18px 0 32px}
@@ -205,6 +240,7 @@ footer a{color:var(--cy)}
   // list view by default; a saved choice of cards wins
   let view = "list"; const openRows = new Set();
   try { if (localStorage.getItem(KEY + "-view") === "cards") view = "cards"; } catch (e) {}
+  let play = false; try { play = localStorage.getItem(KEY + "-play") === "1"; } catch (e) {}
   let filter = "all", hero = "", undo = null, override = {}, layers = 2, showHeroes = false;
   try { showHeroes = localStorage.getItem(KEY + "-heroicons") === "1"; } catch (e) {}
   // restore the saved layer setting
@@ -240,6 +276,42 @@ footer a{color:var(--cy)}
   // placeholder for antiques without an icon yet
   const blank = n => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 64"><rect width="88" height="64" fill="#24313e"/><text x="44" y="40" font-family="sans-serif" font-size="22" font-weight="700" fill="#9cadbc" text-anchor="middle">${n.split(/[\s']+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join("").slice(0, 2)}</text></svg>`);
   ITEMS.forEach(it => { if (!ICONS[it[0]]) ICONS[it[0]] = blank(it[0]); });
+  // full-screen celebration; click, Escape or 7 seconds closes it
+  const celebrate = (kind, kicker, title, line) => {
+    document.querySelector(".cele")?.remove();
+    const el = document.createElement("div");
+    el.className = "cele" + (kind === "hero" ? " hero" : "");
+    el.setAttribute("role", "alertdialog"); el.setAttribute("aria-label", title);
+    el.innerHTML = `<div class="rays"></div><canvas></canvas><div class="bn"><small>${esc(kicker)}</small><strong>${esc(title)}</strong><span>${esc(line)}</span><em>Click anywhere to close</em></div>`;
+    document.body.appendChild(el);
+    const close = () => { if (!el.isConnected || el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), 600); document.removeEventListener("keydown", key); };
+    const key = e => { if (e.key === "Escape") close(); };
+    el.addEventListener("click", close); document.addEventListener("keydown", key);
+    setTimeout(close, 7000);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // sparks burst from the banner, fall with a little drag and fade, like a gold rain
+    const cv = el.querySelector("canvas"), cx = cv.getContext("2d"), dpr = devicePixelRatio || 1;
+    const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+    const cols = kind === "hero" ? ["#d8ffb8", "#8ee070", "#4fbf4a", "#fff6c8"] : ["#fff4c4", "#f6d27a", "#e3a73c", "#ff8a3a"];
+    const P = [];
+    const burst = (n, sp) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (Math.random() * sp + 2) * dpr; P.push({ x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3 * dpr, l: 1, d: .006 + Math.random() * .01, r: (1 + Math.random() * 2.5) * dpr, c: cols[i % cols.length] }); } };
+    burst(220, 14); setTimeout(() => burst(140, 10), 450); setTimeout(() => burst(100, 8), 1100);
+    const step = () => {
+      if (!el.isConnected) return;
+      cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = "lighter";
+      for (let i = P.length; i--;) {
+        const q = P[i]; q.vx *= .985; q.vy = q.vy * .985 + .12 * dpr; q.x += q.vx; q.y += q.vy; q.l -= q.d;
+        if (q.l <= 0) { P.splice(i, 1); continue; }
+        cx.globalAlpha = q.l; cx.fillStyle = q.c; cx.shadowColor = q.c; cx.shadowBlur = 8 * dpr;
+        cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill();
+      }
+      requestAnimationFrame(step);
+    };
+    step();
+  };
+  // only celebrate when a tick crosses the line, not on page load or when undoing a clear
+  let lastA = null, lastT = null, quiet = false;
+
   const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="#10301a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
   // recipe tree: TREE[key] = {parts:[[name, label, key?]], recipe:bool, alt:bool}; ICONS[name] = data URI
@@ -257,7 +329,15 @@ footer a{color:var(--cy)}
     if (t.recipe) html += `<div class="li"><span class="op">+</span><span class="scroll-r">Recipe${t.recipe > 1 ? ` ×${t.recipe}` : ""}</span></div>`;
     return html;
   };
-  const depthOf = n => (n in override ? override[n] : layers);
+  const depthOf = n => (n in override ? override[n] : play && hero ? 99 : layers);
+  const playBanner = () => {
+    if (!hero) return `<div class="pb"><div class="pt"><b>Who are you playing?</b><span>Pick your hero above to see every antique they can build, with full recipes.</span></div></div>`;
+    const mine = ITEMS.filter(it => canBuild(it, hero)), need = mine.filter(it => !have.has(it[0]));
+    const ach = need.filter(counts).length, won = wins.has(hero);
+    return `<div class="pb">${HEROES[hero] ? `<img src="${HEROES[hero]}" alt="">` : ""}<div class="pt"><b>Playing ${esc(hero)}</b>
+      <span><em>${need.length}</em> of ${mine.length} antiques they can build still to craft · <em>${ach}</em> of those count for the achievement</span></div>
+      <button class="pwin" data-win="${esc(hero)}" aria-pressed="${won}">${won ? "Act 5 won with " + esc(hero) : "Mark Act 5 won"}</button></div>`;
+  };
 
   const tagOf = it => (it[1] === "Final" ? "Final antique" : it[1] === "Additional" ? "Extra recipe" : it[1]) + (counts(it) && !final(it) ? " · counts for the achievement" : "");
   // one-line row for the list view
@@ -274,7 +354,7 @@ footer a{color:var(--cy)}
   };
   const card = it => {
     const on = have.has(it[0]), d = depthOf(it[0]);
-    return `<article class="card${on ? " on" : ""}" data-n="${esc(it[0])}">
+    return `<article class="card${on ? " on" : ""}${on && play && hero ? " got" : ""}" data-n="${esc(it[0])}">
       <img class="hd" src="${ICONS[it[0]]}" alt="">
       <div class="hd"><p class="nm">${esc(it[0])}</p><div class="tag">${esc(tagOf(it))}</div></div>
       <button class="chk" aria-pressed="${on}" aria-label="Collected ${esc(it[0])}">${tick}</button>
@@ -292,16 +372,26 @@ footer a{color:var(--cy)}
   ];
 
   function render() {
+    // currently playing: one hero, cards with every layer open, still-needed first
+    const playing = play && hero;
+    const v = playing ? "cards" : view;
+    document.body.classList.toggle("lv", v === "list");
+    document.body.classList.toggle("play", !!playing);
     const show = it => canBuild(it, hero) && (filter === "all" || (filter === "have") === have.has(it[0]));
-    const html = groups.map(([title, test, sub]) => {
-      const list = ITEMS.filter(test), vis = list.filter(show);
+    let html = groups.map(([title, test, sub]) => {
+      const list = ITEMS.filter(test); let vis = list.filter(show);
+      if (playing) vis = [...vis.filter(it => !have.has(it[0])), ...vis.filter(it => have.has(it[0]))];
       if (!vis.length) return "";
       const got = list.filter(it => have.has(it[0])).length;
-      const items = view === "list" ? `<ul class="rows">${vis.map(row).join("")}</ul>` : `<div class="grid">${vis.map(card).join("")}</div>`;
+      const items = v === "list" ? `<ul class="rows">${vis.map(row).join("")}</ul>` : `<div class="grid">${vis.map(card).join("")}</div>`;
       return `<section class="grp"><h2>${title} <span>${got} of ${list.length} · ${sub}</span></h2>${items}</section>`;
     }).join("");
+    if (play) html = playBanner() + html;
     document.getElementById("list").innerHTML = html || `<p class="empty">Nothing matches. Try another filter or hero.</p>`;
     const a = ITEMS.filter(it => counts(it) && have.has(it[0])).length, t = have.size;
+    if (!quiet && lastT !== null && lastT < ITEMS.length && t >= ITEMS.length) celebrate("antique", "Collection complete", "Every Antique", `All ${ITEMS.length} antiques, extras and parts are in your collection.`);
+    else if (!quiet && lastA !== null && lastA < GOAL && a >= GOAL) celebrate("antique", "Achievement unlocked", "Antique Collector", `${GOAL} different antiques crafted in the Midway of Madness.`);
+    lastA = a; lastT = t; quiet = false;
     document.getElementById("mA").innerHTML = `${a}<small> / ${GOAL}</small>`;
     document.getElementById("mT").innerHTML = `${t}<small> / ${ITEMS.length}</small>`;
     document.getElementById("bA").style.width = Math.min(a / GOAL, 1) * 100 + "%";
@@ -310,6 +400,8 @@ footer a{color:var(--cy)}
 
   // checkbox, icon or name toggles collected; the arrow opens or closes this card's tree
   document.getElementById("list").addEventListener("click", e => {
+    const pw = e.target.closest(".pwin");
+    if (pw) { toggleWin(pw.dataset.win); render(); document.querySelector(".pwin")?.focus(); return; }
     const rw = e.target.closest(".row");
     // the arrow opens details; clicks inside the details do nothing; the rest of the row ticks
     if (rw && e.target.closest(".rexp")) { const n = rw.dataset.n; openRows.has(n) ? openRows.delete(n) : openRows.add(n); render(); rw.isConnected || document.querySelector(`.row[data-n="${CSS.escape(n)}"] .rexp`)?.focus(); return; }
@@ -355,12 +447,23 @@ footer a{color:var(--cy)}
     try { localStorage.setItem(KEY + "-heroicons", showHeroes ? "1" : "0"); } catch (e) {}
     render();
   });
-  sel.addEventListener("change", () => { hero = sel.value; render(); });
+  // the hero is remembered only for currently playing
+  const saveHero = () => { try { localStorage.setItem(KEY + "-hero", play ? hero : ""); } catch (e) {} };
+  try { const h = localStorage.getItem(KEY + "-hero"); if (play && h && heroes.includes(h)) { hero = h; sel.value = h; } } catch (e) {}
+  sel.addEventListener("change", () => { hero = sel.value; override = {}; saveHero(); render(); });
+  const pb = document.getElementById("play");
+  pb.setAttribute("aria-pressed", play);
+  pb.addEventListener("click", () => {
+    play = !play; pb.setAttribute("aria-pressed", play); override = {};
+    try { localStorage.setItem(KEY + "-play", play ? "1" : "0"); } catch (e) {}
+    saveHero(); render();
+    if (play && !hero) sel.focus();
+  });
 
   // clear with a short undo window instead of a confirm dialog
   const rb = document.getElementById("reset");
   rb.addEventListener("click", () => {
-    if (undo) { have = new Set(undo.prev); clearTimeout(undo.t); undo = null; rb.textContent = "Clear all ticks"; save(); render(); return; }
+    if (undo) { have = new Set(undo.prev); clearTimeout(undo.t); undo = null; rb.textContent = "Clear all ticks"; save(); quiet = true; render(); return; }
     undo = { prev: [...have], t: setTimeout(() => { undo = null; rb.textContent = "Clear all ticks"; }, 8000) };
     have.clear(); save(); render(); rb.textContent = "Undo clear";
   });
@@ -373,12 +476,17 @@ footer a{color:var(--cy)}
     hw.innerHTML = heroes.map(h => `<button class="hw" aria-pressed="${wins.has(h)}" title="${esc(h)}" aria-label="Won Act 5 with ${esc(h)}"><img src="${HEROES[h]}" alt=""></button>`).join("");
     document.getElementById("mH").textContent = `${heroes.filter(h => wins.has(h)).length} of ${heroes.length} heroes`;
   };
+  function toggleWin(h) {
+    wins.has(h) ? wins.delete(h) : wins.add(h);
+    if (wins.has(h) && heroes.every(x => wins.has(x))) celebrate("hero", "Act 5 conquered", "Champion of the Midway", `All ${heroes.length} heroes have won Act 5.`);
+    try { localStorage.setItem(KEY + "-act5", JSON.stringify([...wins])); } catch (e) {}
+    renderWins();
+  }
   hw.addEventListener("click", e => {
     const b = e.target.closest(".hw"); if (!b) return;
     const h = heroes[[...hw.children].indexOf(b)];
-    wins.has(h) ? wins.delete(h) : wins.add(h);
-    try { localStorage.setItem(KEY + "-act5", JSON.stringify([...wins])); } catch (e) {}
-    renderWins(); hw.children[heroes.indexOf(h)].focus();
+    toggleWin(h); if (play) render();
+    hw.children[heroes.indexOf(h)].focus();
   });
   renderWins();
 
